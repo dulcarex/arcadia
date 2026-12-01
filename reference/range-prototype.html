@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f0e8">
+<title>RANGE — Guess the year</title>
+<style>
+  :root{
+    --paper:#f4f0e8; --ink:#242720; --muted:#77796f; --line:#d9d4c9;
+    --card:#fbf9f4; --accent:#c65d3a; --accent-soft:#f0ded5;
+    --green:#426b52; --green-soft:#e2ebe3; --shadow:0 12px 34px rgba(35,38,31,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  button,input{font:inherit}
+  .shell{max-width:760px;margin:0 auto;padding:28px 22px 56px}
+  header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:18px}
+  .brand{font-size:21px;font-weight:900;letter-spacing:-1.5px}
+  .brand span{color:var(--accent)}
+  .tag{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);font-weight:750}
+  .top-actions{display:flex;gap:8px}
+  .icon-btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 12px;font-size:12px;cursor:pointer}
+  .intro{padding:34px 0 22px}
+  .eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+  h1{font-family:Georgia,serif;font-size:clamp(46px,9vw,76px);line-height:.95;letter-spacing:-3px;margin:9px 0 12px;font-weight:500}
+  .subtitle{color:var(--muted);font-size:15px;line-height:1.55;margin:0;max-width:520px}
+  .status-row{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px;gap:12px}
+  .pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:11px;color:var(--muted);font-weight:700}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .progress{display:flex;gap:5px}
+  .progress i{display:block;width:22px;height:5px;border-radius:10px;background:var(--line)}
+  .progress i.active{background:var(--accent)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .panel-head strong{font-size:13px}
+  .panel-head span{font-size:11px;color:var(--muted)}
+  .clues{display:grid;gap:10px}
+  .clue{display:flex;gap:13px;align-items:flex-start;padding:14px 15px;border:1px solid var(--line);border-radius:12px;background:#fffdf9}
+  .clue-num{flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:850}
+  .clue-content{min-width:0}
+  .clue-category{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:800;margin:1px 0 4px}
+  .clue-text{font-family:Georgia,serif;font-size:17px;line-height:1.35}
+  .locked{background:#f4f1eb;color:#a19d93;border-style:dashed}
+  .locked .clue-num{background:#e9e5dc;color:#989388}
+  .locked .clue-text{font-family:inherit;font-size:13px;font-style:italic}
+  .guess-area{margin-top:17px}
+  label{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+  .guess-row{display:flex;gap:9px}
+  input[type=number]{width:100%;min-width:0;background:#fffdf9;border:1px solid var(--line);border-radius:11px;padding:14px 15px;font-size:19px;font-weight:750;color:var(--ink);outline:none}
+  input[type=number]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  button.primary{background:var(--ink);color:#fff;border:0;border-radius:11px;padding:0 20px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .15s,background .15s}
+  button.primary:hover{background:#3c4138;transform:translateY(-1px)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+  .secondary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+  .text-btn{background:none;border:0;color:var(--accent);font-size:12px;font-weight:800;padding:8px 0;cursor:pointer}
+  .text-btn:disabled{color:#aaa;cursor:not-allowed}
+  .attempts{font-size:11px;color:var(--muted)}
+  .feedback{min-height:24px;margin:13px 0 0;font-size:13px;font-weight:700;color:var(--muted)}
+  .feedback.good{color:var(--green)}
+  .feedback.bad{color:var(--accent)}
+  .history{margin-top:17px;display:flex;flex-wrap:wrap;gap:7px}
+  .guess-chip{font-size:12px;border:1px solid var(--line);background:#fffdf9;border-radius:999px;padding:6px 10px;color:var(--muted)}
+  .guess-chip span{font-weight:800;color:var(--ink)}
+  .result{display:none;margin-top:17px;padding:18px;border-radius:14px;background:var(--green-soft);border:1px solid #cbd9cc}
+  .result.show{display:block}
+  .result h2{font-family:Georgia,serif;font-size:28px;margin:0 0 5px;font-weight:500}
+  .result p{font-size:13px;line-height:1.5;margin:0;color:#526653}
+  .result-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+  .result-actions button{border:1px solid #b9cbbd;background:rgba(255,255,255,.45);border-radius:999px;padding:8px 12px;font-size:11px;font-weight:800;color:#36553f;cursor:pointer}
+  footer{margin-top:28px;display:flex;justify-content:space-between;gap:15px;color:var(--muted);font-size:10px;letter-spacing:.5px}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(25,27,23,.42);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+  .modal-backdrop.open{display:flex}
+  .modal{max-width:430px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 25px 80px #0002}
+  .modal h2{font-family:Georgia,serif;font-weight:500;font-size:30px;margin:0 0 12px}
+  .modal p,.modal li{font-size:13px;line-height:1.55;color:var(--muted)}
+  .modal ul{padding-left:18px}
+  .modal-close{float:right}
+  @media(max-width:520px){
+    .shell{padding:18px 15px 38px}.intro{padding-top:28px}.panel{padding:15px}
+    .clue-text{font-size:15px}.guess-row{gap:7px}button.primary{padding:0 14px}
+    footer{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">ARCADE<span>.</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="howBtn">HOW TO PLAY</button>
+      <button class="icon-btn" id="statsBtn">STATS</button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div class="eyebrow">A daily history guessing game</div>
+    <h1>RANGE<span style="color:var(--accent)">.</span></h1>
+    <p class="subtitle">Five clues. One year. Work out when history happened before you run out of guesses.</p>
+  </section>
+
+  <div class="status-row">
+    <div class="pill"><span class="dot"></span><span id="dateLabel">TODAY'S CHALLENGE</span></div>
+    <div class="progress" id="clueProgress" aria-label="Clues revealed">
+      <i class="active"></i><i></i><i></i><i></i><i></i>
+    </div>
+  </div>
+
+  <main class="panel">
+    <div class="panel-head">
+      <strong>THE CLUES</strong>
+      <span id="clueCount">1 OF 5 REVEALED</span>
+    </div>
+    <div class="clues" id="clues"></div>
+
+    <div class="guess-area">
+      <label for="yearInput">What year did these events happen?</label>
+      <div class="guess-row">
+        <input id="yearInput" type="number" inputmode="numeric" min="1000" max="2099" placeholder="Enter a year" autocomplete="off">
+        <button class="primary" id="guessBtn">GUESS</button>
+      </div>
+      <div class="secondary-row">
+        <button class="text-btn" id="revealBtn">＋ Reveal next clue</button>
+        <span class="attempts" id="attempts">5 guesses remaining</span>
+      </div>
+      <div class="feedback" id="feedback" aria-live="polite">Start with the first clue. You can guess or reveal another clue.</div>
+      <div class="history" id="history"></div>
+      <div class="result" id="result">
+        <h2 id="resultTitle">You got it.</h2>
+        <p id="resultText"></p>
+        <div class="result-actions">
+          <button id="shareBtn">COPY RESULT</button>
+          <button id="againBtn">VIEW ALL CLUES</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>ARCADE / DAILY CHALLENGE NO. <span id="challengeNumber">001</span></span>
+    <span>NEW PUZZLE AT 00:00 UTC</span>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <button class="icon-btn modal-close" id="closeModal">CLOSE</button>
+    <h2 id="modalTitle">How to play</h2>
+    <div id="modalBody">
+      <p>Each day, RANGE gives you five historical clues that point to one year.</p>
+      <ul>
+        <li>Enter the year you think the events happened.</li>
+        <li>You have five guesses.</li>
+        <li>Reveal extra clues whenever you need them.</li>
+        <li>Correct answers earn more points when you solve with fewer clues.</li>
+        <li>Everyone gets the same daily puzzle.</li>
+      </ul>
+      <p>There are no trick questions: every clue refers to an event from the answer year.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const PUZZLES = [
+ {year:1969,clues:[
+  ["SPACE","Apollo 11 landed the first humans on the Moon."],
+  ["MUSIC","The Woodstock music festival took place in New York."],
+  ["TECHNOLOGY","The first message was sent over ARPANET, the network that helped lead to the internet."],
+  ["CULTURE","The television program Sesame Street premiered."],
+  ["AVIATION","The prototype Concorde made its first flight."]
+ ]},
+ {year:1989,clues:[
+  ["EUROPE","The Berlin Wall opened, marking a turning point in the Cold War."],
+  ["TECHNOLOGY","Tim Berners-Lee proposed the World Wide Web at CERN."],
+  ["ASIA","Pro-democracy protests took place in Beijing's Tiananmen Square."],
+  ["ENVIRONMENT","The Exxon Valdez oil tanker ran aground in Alaska."],
+  ["GAMES","Nintendo released the Game Boy in Japan."]
+ ]},
+ {year:1991,clues:[
+  ["POLITICS","The Soviet Union dissolved."],
+  ["TECHNOLOGY","The Linux kernel was first released."],
+  ["MUSIC","Nirvana released the album Nevermind."],
+  ["SPACE","The World Wide Web became publicly available beyond CERN."],
+  ["HISTORY","The Gulf War began after Iraq invaded Kuwait the previous year."]
+ ]},
+ {year:2001,clues:[
+  ["TECHNOLOGY","Wikipedia launched as a free online encyclopedia."],
+  ["WORLD EVENTS","The September 11 attacks took place in the United States."],
+  ["TECHNOLOGY","Apple introduced the first iPod."],
+  ["ENTERTAINMENT","The first Harry Potter film premiered."],
+  ["SPACE","Dennis Tito became the first space tourist."]
+ ]},
+ {year:2008,clues:[
+  ["SCIENCE","The Large Hadron Collider circulated its first beam of protons."],
+  ["TECHNOLOGY","The first Android smartphone, the HTC Dream, went on sale."],
+  ["FINANCE","The global financial crisis intensified after the collapse of Lehman Brothers."],
+  ["SPORT","The Summer Olympics were held in Beijing."],
+  ["CRYPTOCURRENCY","A person or group using the name Satoshi Nakamoto published the Bitcoin white paper."]
+ ]},
+ {year:2012,clues:[
+  ["SPACE","NASA's Curiosity rover landed on Mars."],
+  ["SCIENCE","Scientists at CERN announced the discovery of a particle consistent with the Higgs boson."],
+  ["SPORT","The Summer Olympics were held in London."],
+  ["MUSIC","PSY's Gangnam Style became a global viral hit."],
+  ["WORLD EVENTS","Hurricane Sandy caused widespread damage in the Caribbean and the United States."]
+ ]},
+ {year:2016,clues:[
+  ["SCIENCE","Scientists announced the first direct detection of gravitational waves."],
+  ["EUROPE","The United Kingdom voted to leave the European Union."],
+  ["GAMES","Pokémon GO was released."],
+  ["SPORT","The Summer Olympics were held in Rio de Janeiro."],
+  ["ENVIRONMENT","The Paris Agreement entered into force."]
+ ]},
+ {year:2020,clues:[
+  ["HEALTH","The World Health Organization characterized COVID-19 as a pandemic."],
+  ["GAMES","Animal Crossing: New Horizons was released."],
+  ["SPACE","SpaceX and NASA launched astronauts to the International Space Station from U.S. soil for the first time since 2011."],
+  ["WORLD EVENTS","A massive explosion devastated Beirut's port area."],
+  ["SCIENCE","The first COVID-19 vaccines received emergency authorization or approval in several countries."]
+ ]},
+ {year:1963,clues:[
+  ["UNITED STATES","President John F. Kennedy was assassinated in Dallas."],
+  ["CIVIL RIGHTS","Martin Luther King Jr. delivered his 'I Have a Dream' speech."],
+  ["SPACE","Valentina Tereshkova became the first woman in space."],
+  ["TECHNOLOGY","The first push-button telephone with touch-tone dialing was introduced by Bell System."],
+  ["CULTURE","The Beatles released their debut studio album, Please Please Me, in the UK."]
+ ]},
+ {year:1977,clues:[
+  ["FILM","The original Star Wars film premiered."],
+  ["TECHNOLOGY","Apple introduced the Apple II personal computer."],
+  ["SPACE","Voyager 1 launched on its journey to the outer planets."],
+  ["MUSIC","Elvis Presley died in Memphis."],
+  ["SPACE","The space shuttle Enterprise made its first free flight during an atmospheric test program."]
+ ]},
+ {year:1997,clues:[
+  ["LITERATURE","The first Harry Potter book was published in the United Kingdom."],
+  ["SPACE","NASA's Mars Pathfinder spacecraft landed on Mars."],
+  ["POLITICS","Hong Kong was handed over from British to Chinese sovereignty."],
+  ["FILM","James Cameron's Titanic was released."],
+  ["SCIENCE","Scientists announced the birth of Dolly the sheep, the first mammal cloned from an adult somatic cell."]
+ ]},
+ {year:2004,clues:[
+  ["TECHNOLOGY","Facebook launched at Harvard University."],
+  ["SPACE","The Spirit and Opportunity rovers landed on Mars."],
+  ["WORLD EVENTS","A powerful Indian Ocean earthquake triggered a devastating tsunami."],
+  ["SPORT","The Summer Olympics were held in Athens."],
+  ["TECHNOLOGY","Google went public in an initial public offering."]
+ ]},
+ {year:2010,clues:[
+  ["TECHNOLOGY","Instagram launched."],
+  ["TECHNOLOGY","Apple released the first iPad."],
+  ["WORLD EVENTS","Thirty-three Chilean miners were rescued after being trapped underground for 69 days."],
+  ["SPORT","The FIFA World Cup was held in South Africa."],
+  ["ENVIRONMENT","The Deepwater Horizon oil rig exploded in the Gulf of Mexico."]
+ ]},
+ {year:2014,clues:[
+  ["SPACE","The Philae lander made the first landing on a comet."],
+  ["INTERNET","The Ice Bucket Challenge spread widely across social media."],
+  ["WORLD EVENTS","Malaysia Airlines Flight MH370 disappeared during a flight from Kuala Lumpur to Beijing."],
+  ["SPORT","The FIFA World Cup was held in Brazil."],
+  ["ENTERTAINMENT","The first Guardians of the Galaxy film was released."]
+ ]},
+ {year:2019,clues:[
+  ["SCIENCE","The first image of a black hole was released."],
+  ["EUROPE","A fire severely damaged Notre-Dame Cathedral in Paris."],
+  ["FILM","Avengers: Endgame was released."],
+  ["SPACE","The first image of a black hole's shadow was captured by the Event Horizon Telescope collaboration."],
+  ["TECHNOLOGY","The first commercial 5G networks launched in several countries."]
+ ]},
+ {year:2022,clues:[
+  ["SPACE","NASA released the first full-color images from the James Webb Space Telescope."],
+  ["TECHNOLOGY","ChatGPT was publicly released as a research preview."],
+  ["EUROPE","Russia launched a full-scale invasion of Ukraine."],
+  ["WORLD EVENTS","Queen Elizabeth II died after 70 years on the throne."],
+  ["SPORT","The FIFA World Cup was held in Qatar."]
+ ]}
+];
+
+const $ = id => document.getElementById(id);
+const today = new Date();
+const dateKey = today.toISOString().slice(0,10);
+function hashString(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const puzzleIndex = hashString("arcade-range-v1-"+dateKey) % PUZZLES.length;
+const puzzle = PUZZLES[puzzleIndex];
+const state = {revealed:1,guesses:[],finished:false,won:false,recorded:false};
+const MAX_GUESSES=5;
+const scoreByClues=[100,80,60,40,20];
+
+$("dateLabel").textContent = new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(dateKey+"T12:00:00Z")).toUpperCase();
+$("challengeNumber").textContent=String(puzzleIndex+1).padStart(3,"0");
+
+function recordResult(){
+ if(!state.finished || state.recorded)return;
+ const key="range-recorded-"+dateKey;
+ if(!localStorage.getItem(key)){
+  const stats=JSON.parse(localStorage.getItem("range-stats")||'{"played":0,"wins":0,"points":0}');
+  stats.played++;
+  if(state.won){stats.wins++;stats.points+=scoreByClues[state.revealed-1]}
+  localStorage.setItem("range-stats",JSON.stringify(stats));
+  localStorage.setItem(key,JSON.stringify({won:state.won,guesses:state.guesses.length,revealed:state.revealed,year:puzzle.year}));
+ }
+ state.recorded=true;
+}
+function render(){
+ const clues=$("clues"); clues.innerHTML="";
+ puzzle.clues.forEach((c,i)=>{
+  const visible=i<state.revealed;
+  const el=document.createElement("div");el.className="clue"+(visible?"":" locked");
+  el.innerHTML=visible
+   ? `<div class="clue-num">${i+1}</div><div class="clue-content"><div class="clue-category">${c[0]}</div><div class="clue-text">${escapeHtml(c[1])}</div></div>`
+   : `<div class="clue-num">·</div><div class="clue-content"><div class="clue-category">CLUE ${i+1}</div><div class="clue-text">Reveal this clue when you need another hint.</div></div>`;
+  clues.appendChild(el);
+ });
+ $("clueCount").textContent=`${state.revealed} OF 5 REVEALED`;
+ [...$("clueProgress").children].forEach((e,i)=>e.classList.toggle("active",i<state.revealed));
+ $("attempts").textContent=`${MAX_GUESSES-state.guesses.length} ${MAX_GUESSES-state.guesses.length===1?"guess":"guesses"} remaining`;
+ $("revealBtn").disabled=state.finished||state.revealed>=5;
+ $("guessBtn").disabled=state.finished||state.guesses.length>=MAX_GUESSES;
+ $("yearInput").disabled=state.finished||state.guesses.length>=MAX_GUESSES;
+ $("history").innerHTML=state.guesses.map(g=>`<div class="guess-chip"><span>${g.year}</span> · ${g.year<puzzle.year?"too early":"too late"}</div>`).join("");
+ if(state.finished){
+   recordResult();
+   $("result").classList.add("show");
+   $("resultTitle").textContent=state.won?"You found the year.":"The year was "+puzzle.year+".";
+   $("resultText").textContent=state.won
+    ? `Solved with ${state.revealed} clue${state.revealed===1?"":"s"} and ${state.guesses.length} guess${state.guesses.length===1?"":"es"}. You earned ${scoreByClues[state.revealed-1]} points.`
+    : `You used all five guesses. The clues pointed to ${puzzle.year}. Come back tomorrow for another year.`;
+   $("revealBtn").disabled=true;
+ }
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setFeedback(msg,kind=""){const f=$("feedback");f.textContent=msg;f.className="feedback "+kind}
+function guess(){
+ if(state.finished)return;
+ const raw=$("yearInput").value.trim(), year=Number(raw);
+ if(!raw||!Number.isInteger(year)||year<1000||year>2099){setFeedback("Enter a valid year between 1000 and 2099.","bad");return}
+ if(state.guesses.some(g=>g.year===year)){setFeedback("You've already tried that year. Pick another.","bad");return}
+ state.guesses.push({year});
+ if(year===puzzle.year){state.finished=true;state.won=true;setFeedback("Correct. You found the year.","good")}
+ else if(state.guesses.length>=MAX_GUESSES){state.finished=true;state.won=false;setFeedback("No guesses left. Here's the answer.","bad")}
+ else {setFeedback(year<puzzle.year?"Too early. The answer is later.":"Too late. The answer is earlier.", "bad")}
+ $("yearInput").value="";render();
+}
+$("guessBtn").addEventListener("click",guess);
+$("yearInput").addEventListener("keydown",e=>{if(e.key==="Enter")guess()});
+$("revealBtn").addEventListener("click",()=>{
+ if(state.finished||state.revealed>=5)return;
+ state.revealed++;render();
+ setFeedback("Another clue revealed. Make your next guess whenever you're ready.");
+});
+function openModal(title,body){$("modalTitle").textContent=title;$("modalBody").innerHTML=body;$("modalBackdrop").classList.add("open")}
+$("howBtn").addEventListener("click",()=>openModal("How to play",`<p>Each day, RANGE gives you five historical clues that point to one year.</p><ul><li>Enter the year you think the events happened.</li><li>You have five guesses.</li><li>Reveal extra clues whenever you need them.</li><li>Correct answers earn more points when you solve with fewer clues.</li><li>Everyone gets the same daily puzzle.</li></ul><p>There are no trick questions: every clue refers to an event from the answer year.</p>`));
+$("statsBtn").addEventListener("click",()=>{
+ const stats=JSON.parse(localStorage.getItem("range-stats")||'{"played":0,"wins":0,"points":0}');
+ openModal("Your stats",`<p><strong>${stats.played}</strong> puzzles played · <strong>${stats.wins}</strong> solved · <strong>${stats.points}</strong> total points.</p><p>Stats are stored on this device for this prototype.</p>`);
+});
+$("closeModal").addEventListener("click",()=>$("modalBackdrop").classList.remove("open"));
+$("modalBackdrop").addEventListener("click",e=>{if(e.target===$("modalBackdrop"))$("modalBackdrop").classList.remove("open")});
+$("shareBtn").addEventListener("click",async()=>{
+ const text=`RANGE ${dateKey}\n${state.won?"Solved":"Missed"} · ${state.guesses.length}/5 guesses · ${state.revealed}/5 clues\n${state.guesses.map(g=>g.year===puzzle.year?"🟩":g.year<puzzle.year?"⬆️":"⬇️").join(" ")}\nPlay at Arcade.`;
+ try{await navigator.clipboard.writeText(text);$("shareBtn").textContent="COPIED!"}catch(e){$("shareBtn").textContent="COPY UNAVAILABLE"}
+});
+$("againBtn").addEventListener("click",()=>{$("result").scrollIntoView({behavior:"smooth",block:"center"})});
+render();
+</script>
+</body>
+</html>
