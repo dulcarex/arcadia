@@ -1,47 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PUZZLES } from './puzzles'
+import WORD_LIST from './word-list.json'
+import ScoreDistribution, { getRecordedScores } from '../../components/ScoreDistribution'
+import GlobalDistribution from '../../components/GlobalDistribution'
+import GameIntroModal from '../../components/GameIntroModal'
 import './unscramble.css'
 
-type Puzzle = {
-  word: string
-  category: string
-  hints: [string, string, string]
-}
 type Stats = { played: number; wins: number; points: number }
 
-const PUZZLES: Puzzle[] = [
-  { word: 'ASTRONOMY', category: 'SCIENCE', hints: ['It studies objects and events beyond Earth.', 'Telescopes are among its most important tools.', 'Its subjects include planets, stars, and galaxies.'] },
-  { word: 'WATERFALL', category: 'NATURE', hints: ['It is a feature of a river or stream.', 'Water drops over a steep edge or cliff.', 'Niagara is a famous example.'] },
-  { word: 'GREENHOUSE', category: 'PLACES', hints: ['It is designed to create a controlled environment.', 'It is often made with glass or transparent panels.', 'Plants grow inside it, protected from outside weather.'] },
-  { word: 'MICROSCOPE', category: 'SCIENCE', hints: ['It makes very small things easier to examine.', 'It is common in laboratories and classrooms.', 'It uses lenses to magnify a specimen.'] },
-  { word: 'CONSTELLATION', category: 'SPACE', hints: ['It is a named pattern or region in the night sky.', 'Many are associated with stories and mythology.', 'Orion and Cassiopeia are examples.'] },
-  { word: 'ARCHIPELAGO', category: 'GEOGRAPHY', hints: ['It describes a collection of nearby landforms.', 'It is often found in the ocean.', 'Indonesia and the Philippines are examples.'] },
-  { word: 'PHOTOGRAPHY', category: 'ARTS', hints: ['It captures images using light.', 'It can be documentary, artistic, or scientific.', 'Cameras and lenses are its basic tools.'] },
-  { word: 'BACTERIA', category: 'BIOLOGY', hints: ['They are microscopic living organisms.', 'Some are helpful, while others can cause disease.', 'They are single-celled prokaryotes.'] },
-  { word: 'METAMORPHOSIS', category: 'BIOLOGY', hints: ['It describes a major change in form during development.', 'It happens in the life cycles of some animals.', 'A caterpillar becoming a butterfly is an example.'] },
-  { word: 'EARTHQUAKE', category: 'GEOLOGY', hints: ['It can happen suddenly and without warning.', 'It is caused by movement within the Earth.', 'It releases energy as seismic waves.'] },
-  { word: 'CHOCOLATE', category: 'FOOD', hints: ['It is made from a tropical plant.', 'It can be dark, milk, or white.', 'Its main ingredient comes from cacao beans.'] },
-  { word: 'ORCHESTRA', category: 'MUSIC', hints: ['It is a large group of musicians.', 'It is usually led by a conductor.', 'Its sections include strings, woodwinds, brass, and percussion.'] },
-  { word: 'VEGETARIAN', category: 'FOOD', hints: ['It describes a way of eating.', 'It excludes meat and fish.', 'It can still include dairy products and eggs.'] },
-  { word: 'COMPASSION', category: 'IDEAS', hints: ['It is an emotional response to another person’s difficulty.', 'It can motivate people to help others.', 'It combines concern with a desire to relieve suffering.'] },
-  { word: 'CARTOGRAPHY', category: 'GEOGRAPHY', hints: ['It turns information about places into a visual form.', 'It has changed significantly with digital technology.', 'It is the science and practice of making maps.'] },
-  { word: 'DINOSAUR', category: 'NATURE', hints: ['It refers to a group of ancient animals.', 'They lived during the Mesozoic Era.', 'Triceratops and Stegosaurus are examples.'] },
-  { word: 'LIBRARIAN', category: 'PEOPLE', hints: ['This person helps organize and access information.', 'They may work in schools, universities, or public spaces.', 'They are a trained professional who manages a library.'] },
-  { word: 'TELESCOPIC', category: 'SCIENCE', hints: ['It describes something designed to extend or magnify.', 'Some devices with this property use nested sections.', 'A telescope is the obvious example of the related word.'] },
-  { word: 'HIBERNATION', category: 'NATURE', hints: ['It is a seasonal survival strategy.', 'It helps some animals conserve energy.', 'Bears are commonly associated with it.'] },
-  { word: 'ARCHITECTURE', category: 'DESIGN', hints: ['It shapes the spaces people use.', 'It combines function, structure, and aesthetics.', 'It is the art and practice of designing buildings.'] },
-  { word: 'POLLINATION', category: 'BIOLOGY', hints: ['It is essential to the reproduction of many plants.', 'Wind and animals can help carry out the process.', 'It transfers pollen between flower parts.'] },
-  { word: 'THUNDERSTORM', category: 'WEATHER', hints: ['It can bring heavy rain and strong winds.', 'It forms when warm, moist air rises.', 'Lightning and thunder are its defining features.'] },
-  { word: 'ELECTRICITY', category: 'SCIENCE', hints: ['It powers much of modern life.', 'It involves the movement or presence of electric charge.', 'Circuits, batteries, and generators are related to it.'] },
-  { word: 'LABYRINTH', category: 'PLACES', hints: ['It is designed to be difficult to navigate.', 'It may have many winding passages.', 'It is another word for a maze.'] },
-  { word: 'TRANSLATION', category: 'LANGUAGE', hints: ['It helps people communicate across languages.', 'It can apply to writing, speech, or genetic information.', 'It converts meaning from one language into another.'] },
-  { word: 'MEDITATION', category: 'PRACTICE', hints: ['It is often used to train attention.', 'It may involve focusing on breathing.', 'It is a practice of focused awareness or reflection.'] },
-  { word: 'SUBMARINE', category: 'TRANSPORT', hints: ['It is designed to operate underwater.', 'It can be used for research or military purposes.', 'It is a vessel that travels beneath the surface of the sea.'] },
-  { word: 'BIODIVERSITY', category: 'ENVIRONMENT', hints: ['It describes variety within the natural world.', 'It can be measured at genetic, species, and ecosystem levels.', 'It is the variety of life in a particular place or on Earth.'] },
-  { word: 'PALEONTOLOGY', category: 'SCIENCE', hints: ['It investigates life from the distant past.', 'It relies on evidence preserved in rock.', 'It is the study of fossils and ancient life.'] },
-  { word: 'ASTEROID', category: 'SPACE', hints: ['It is a small rocky body in space.', 'Many orbit the Sun between Mars and Jupiter.', 'It is smaller than a planet and is not a comet.'] },
-]
-
 const MAX_GUESSES = 6
+const GUESS_SECONDS = 15
+const VALID_WORDS = new Set(WORD_LIST as string[])
 const DEFAULT_STATS: Stats = { played: 0, wins: 0, points: 0 }
 
 function hashString(value: string) {
@@ -55,6 +24,10 @@ function hashString(value: string) {
 
 function getUtcDateKey() {
   return new Date().toISOString().slice(0, 10)
+}
+
+function letterSignature(word: string) {
+  return word.split('').sort().join('')
 }
 
 function scrambleWord(word: string, seed: number) {
@@ -73,19 +46,20 @@ function scrambleWord(word: string, seed: number) {
 
 function readStats(): Stats {
   try {
-    const raw = localStorage.getItem('shift-stats')
+    const raw = localStorage.getItem('unscramble-stats') ?? localStorage.getItem('shift-stats')
     return raw ? { ...DEFAULT_STATS, ...JSON.parse(raw) as Partial<Stats> } : DEFAULT_STATS
   } catch {
     return DEFAULT_STATS
   }
 }
 
-export default function Shift({ onHome }: { onHome: () => void }) {
+export default function Unscramble({ onHome }: { onHome: () => void }) {
   const dateKey = useMemo(getUtcDateKey, [])
-  const puzzleIndex = useMemo(() => hashString(`arcade-shift-v1-${dateKey}`) % PUZZLES.length, [dateKey])
+  const puzzleIndex = useMemo(() => hashString(`arcadia-unscramble-v1-${dateKey}`) % PUZZLES.length, [dateKey])
   const puzzle = PUZZLES[puzzleIndex]
   const scrambled = useMemo(() => scrambleWord(puzzle.word, hashString(dateKey)), [puzzle.word, dateKey])
   const [input, setInput] = useState('')
+  const [secondsLeft, setSecondsLeft] = useState(GUESS_SECONDS)
   const [guesses, setGuesses] = useState<string[]>([])
   const [hintsRevealed, setHintsRevealed] = useState(0)
   const [finished, setFinished] = useState(false)
@@ -94,24 +68,61 @@ export default function Shift({ onHome }: { onHome: () => void }) {
   const [stats, setStats] = useState<Stats>(DEFAULT_STATS)
   const [copied, setCopied] = useState(false)
   const [modal, setModal] = useState<'how' | 'stats' | null>(null)
+  const [started, setStarted] = useState(false)
+  const [introOpen, setIntroOpen] = useState(true)
 
-  useEffect(() => setStats(readStats()), [])
+  useEffect(() => {
+    setStats(readStats())
+    const raw = localStorage.getItem(`unscramble-recorded-${dateKey}`)
+    if (!raw) return
+    try {
+      const record = JSON.parse(raw) as { won: boolean; guesses?: string[]; hintsRevealed: number }
+      setGuesses(record.guesses ?? [])
+      setHintsRevealed(record.hintsRevealed)
+      setWon(record.won)
+      setFinished(true)
+      setFeedback('You have completed today’s word. Come back tomorrow for another.')
+    } catch { /* Ignore an unreadable daily record. */ }
+  }, [dateKey])
+
+  useEffect(() => {
+    if (finished || !started) return
+    const timer = window.setInterval(() => {
+      setSecondsLeft((remaining) => Math.max(0, remaining - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [finished, guesses.length, started])
+
+  useEffect(() => {
+    if (!started || finished || secondsLeft > 0) return
+    const nextGuesses = [...guesses, 'TIME EXPIRED']
+    setGuesses(nextGuesses)
+    setInput('')
+    if (nextGuesses.length >= MAX_GUESSES) {
+      setFinished(true)
+      setFeedback('Time. The word has won this round.')
+    } else {
+      setHintsRevealed((current) => Math.min(current + 1, puzzle.hints.length))
+      setFeedback('Time ran out. That guess is gone. Next attempt.')
+      setSecondsLeft(GUESS_SECONDS)
+    }
+  }, [secondsLeft, finished, guesses, puzzle.hints.length, started])
 
   useEffect(() => {
     if (!finished) return
-    const recordedKey = `shift-recorded-${dateKey}`
+    const recordedKey = `unscramble-recorded-${dateKey}`
     if (localStorage.getItem(recordedKey)) return
     const previous = readStats()
-    const points = won ? Math.max(20, 100 - hintsRevealed * 20 - Math.max(0, guesses.length - 1) * 5) : 0
+    const points = won ? hintsRevealed : 4
     const next = { played: previous.played + 1, wins: previous.wins + (won ? 1 : 0), points: previous.points + points }
-    localStorage.setItem('shift-stats', JSON.stringify(next))
-    localStorage.setItem(recordedKey, JSON.stringify({ won, guesses: guesses.length, hintsRevealed, word: puzzle.word }))
+    localStorage.setItem('unscramble-stats', JSON.stringify(next))
+    localStorage.setItem(recordedKey, JSON.stringify({ won, guesses, hintsRevealed, word: puzzle.word, score: points }))
     setStats(next)
   }, [finished, dateKey, won, hintsRevealed, guesses.length, puzzle.word])
 
   const challengeDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(`${dateKey}T12:00:00Z`))
-  const score = Math.max(20, 100 - hintsRevealed * 20 - Math.max(0, guesses.length - 1) * 5)
+  const score = won ? hintsRevealed : 4
 
   function revealHint() {
     if (finished || hintsRevealed >= puzzle.hints.length) return
@@ -120,10 +131,18 @@ export default function Shift({ onHome }: { onHome: () => void }) {
   }
 
   function submitGuess() {
-    if (finished) return
+    if (finished || !started) return
     const guess = input.trim().toUpperCase().replace(/[^A-Z]/g, '')
     if (!guess) {
       setFeedback('Type a word before submitting.')
+      return
+    }
+    if (!VALID_WORDS.has(guess)) {
+      setFeedback('That word is not in the dictionary. Try a valid English word.')
+      return
+    }
+    if (letterSignature(guess) !== letterSignature(puzzle.word)) {
+      setFeedback('That word does not use the exact letters shown.')
       return
     }
     if (guesses.includes(guess)) {
@@ -133,6 +152,7 @@ export default function Shift({ onHome }: { onHome: () => void }) {
     const nextGuesses = [...guesses, guess]
     setGuesses(nextGuesses)
     setInput('')
+    setSecondsLeft(GUESS_SECONDS)
     if (guess === puzzle.word) {
       setWon(true)
       setFinished(true)
@@ -161,7 +181,7 @@ export default function Shift({ onHome }: { onHome: () => void }) {
       <header className="shift-header">
         <a className="shift-brand" href="/" onClick={(event) => { event.preventDefault(); onHome() }}><span className="brand-word">ARCADIA</span></a>
         <div className="shift-header-actions">
-          <button className="shift-outline-button" onClick={() => setModal('how')}>HOW TO PLAY</button>
+          <button className="shift-outline-button" onClick={() => setIntroOpen(true)}>HOW TO PLAY</button>
           <button className="shift-outline-button" onClick={() => setModal('stats')}>STATS</button>
         </div>
       </header>
@@ -202,13 +222,15 @@ export default function Shift({ onHome }: { onHome: () => void }) {
         </div>
 
         <div className="shift-guess-area">
+          <div className="shift-timer-row"><span>TIME FOR THIS GUESS</span><strong className={secondsLeft <= 5 ? 'urgent' : ''}>{String(secondsLeft).padStart(2, '0')}s</strong></div>
+          <div className="shift-timer-track"><span style={{ width: `${(secondsLeft / GUESS_SECONDS) * 100}%` }} /></div>
           <label htmlFor="shift-word-input">Your answer</label>
           <form className="shift-guess-row" onSubmit={(event) => { event.preventDefault(); submitGuess() }}>
-            <input id="shift-word-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Type the word" autoComplete="off" autoCapitalize="characters" disabled={finished} />
-            <button className="shift-primary" type="submit" disabled={finished}>SUBMIT</button>
+            <input id="shift-word-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Type the word" autoComplete="off" autoCapitalize="characters" disabled={finished || !started} />
+            <button className="shift-primary" type="submit" disabled={finished || !started}>SUBMIT</button>
           </form>
           <div className="shift-controls">
-            <button className="shift-hint-button" onClick={revealHint} disabled={finished || hintsRevealed >= 3}>+ REVEAL A HINT</button>
+            <button className="shift-hint-button" onClick={revealHint} disabled={!started || finished || hintsRevealed >= 3}>+ REVEAL A HINT</button>
             <span>Fewer hints = more points</span>
           </div>
           <p className={`shift-feedback ${won ? 'good' : ''}`} aria-live="polite">{feedback}</p>
@@ -217,11 +239,12 @@ export default function Shift({ onHome }: { onHome: () => void }) {
             <section className={`shift-result ${won ? 'won' : ''}`}>
               <h2>{won ? 'Nicely unscrambled.' : 'The word was…'}</h2>
               <div className="shift-answer">{puzzle.word}</div>
-              <p>{won ? `Solved in ${guesses.length} guess${guesses.length === 1 ? '' : 'es'}. You earned ${score} points.` : 'The letters were being dramatic. There is always tomorrow.'}</p>
+              <p>{won ? `Solved in ${guesses.length} guess${guesses.length === 1 ? '' : 'es'} with ${hintsRevealed} hint${hintsRevealed === 1 ? '' : 's'}.` : 'The letters were being dramatic. There is always tomorrow.'}</p>
               <div className="shift-result-actions">
                 <button onClick={copyResult}>{copied ? 'COPIED!' : 'COPY RESULT'}</button>
                 <button onClick={onHome}>BACK TO ARCADIA</button>
               </div>
+              <GlobalDistribution game="unscramble" date={dateKey} score={score} bins={[{ label: '0 hints', min: 0, max: 0 }, { label: '1 hint', min: 1, max: 1 }, { label: '2 hints', min: 2, max: 2 }, { label: '3 hints', min: 3, max: 3 }, { label: '4 · Missed', min: 4, max: 4 }]} />
             </section>
           )}
         </div>
@@ -229,6 +252,7 @@ export default function Shift({ onHome }: { onHome: () => void }) {
 
       <footer className="shift-footer"><span>ARCADIA / DAILY CHALLENGE NO. {String(puzzleIndex + 1).padStart(3, '0')}</span><span>NEW PUZZLE AT 00:00 UTC</span></footer>
 
+      {introOpen && <GameIntroModal game="UNSCRAMBLE" completed={finished} onStart={() => { if (!finished) setStarted(true); setIntroOpen(false) }} />}
       {modal && (
         <div className="shift-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null) }}>
           <section className="shift-modal" role="dialog" aria-modal="true" aria-labelledby="shift-modal-title">
@@ -238,14 +262,18 @@ export default function Shift({ onHome }: { onHome: () => void }) {
               <>
                 <p>Unscramble the letters to find the daily word. Every puzzle has between 8 and 15 letters.</p>
                 <ul>
-                  <li>You have six guesses.</li>
-                  <li>A wrong guess unlocks the next hint.</li>
+                  <li>You have six guesses, with 15 seconds for each one.</li>
+          <li>Guesses must be valid words in the built-in English word list. Invalid words do not use a guess.</li>
+                  <li>A wrong guess or timeout unlocks the next hint.</li>
                   <li>You can reveal a hint whenever you want, but fewer hints mean more points.</li>
                   <li>Everyone gets the same daily word.</li>
                 </ul>
               </>
             ) : (
-              <p><strong>{stats.played}</strong> puzzles played · <strong>{stats.wins}</strong> solved · <strong>{stats.points}</strong> total points. Stats are stored on this device.</p>
+              <>
+                <p><strong>{stats.played}</strong> puzzles played · <strong>{stats.wins}</strong> solved · <strong>{stats.points}</strong> total points. Stats are stored on this device.</p>
+                <ScoreDistribution scores={getRecordedScores('unscramble-recorded-')} bins={[{ label: '0 hints', min: 0, max: 0 }, { label: '1 hint', min: 1, max: 1 }, { label: '2 hints', min: 2, max: 2 }, { label: '3 hints', min: 3, max: 3 }, { label: '4 · Missed', min: 4, max: 4 }]} />
+              </>
             )}
           </section>
         </div>

@@ -1,25 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { TOPICS } from './topics'
+import { ACCEPTED_IDEAS } from './acceptedIdeas'
+import ScoreDistribution, { getRecordedScores } from '../../components/ScoreDistribution'
+import GlobalDistribution from '../../components/GlobalDistribution'
+import GameIntroModal from '../../components/GameIntroModal'
 import './brainstorm.css'
 
-type Topic = { topic: string; prompt: string; examples: string }
 type Stats = { played: number; totalIdeas: number; best: number }
-
-const TOPICS: Topic[] = [
-  { topic: 'A PERFECT AFTERNOON', prompt: 'How many little things could make an afternoon feel perfect?', examples: 'A shady picnic spot, a cold drink, a good book…' },
-  { topic: 'THINGS THAT FLOAT', prompt: 'Think of anything that can float, drift, or hover.', examples: 'A leaf, a balloon, a paper boat…' },
-  { topic: 'A SECRET GARDEN', prompt: 'Imagine things you might discover in a secret garden.', examples: 'A hidden fountain, a tiny gate, a moonlit pond…' },
-  { topic: 'WAYS TO TRAVEL', prompt: 'List as many ways to get from one place to another as you can.', examples: 'A bicycle, a ferry, a hot-air balloon…' },
-  { topic: 'COZY PLACES', prompt: 'What places feel especially cozy or comforting?', examples: 'A window seat, a cabin, a quiet library…' },
-  { topic: 'THINGS IN THE SKY', prompt: 'Look up. What belongs in the sky?', examples: 'A kite, a cloud, a satellite…' },
-  { topic: 'SMALL JOYS', prompt: 'Think of tiny things that can make someone smile.', examples: 'Fresh sheets, birdsong, finding a coin…' },
-  { topic: 'UNDER THE SEA', prompt: 'What might you find beneath the ocean surface?', examples: 'A coral reef, a shipwreck, a sea turtle…' },
-  { topic: 'FUTURE INVENTIONS', prompt: 'Imagine useful, silly, or wonderful inventions of the future.', examples: 'A self-watering plant pot, instant translator…' },
-  { topic: 'A SPACE STATION', prompt: 'What would you bring or build on a space station?', examples: 'A greenhouse, a telescope, a zero-gravity gym…' },
-  { topic: 'THINGS THAT GLOW', prompt: 'List things that give off light or seem to glow.', examples: 'Fireflies, a lighthouse, bioluminescent algae…' },
-  { topic: 'A DAY OFF', prompt: 'What could you do with a completely free day?', examples: 'Bake bread, visit a museum, take a long walk…' },
-  { topic: 'SOUNDS OF NATURE', prompt: 'Think of sounds you might hear outdoors.', examples: 'Rain on leaves, cicadas, ocean waves…' },
-  { topic: 'IMAGINARY ISLAND', prompt: 'What would make an imaginary island interesting?', examples: 'A glass beach, a sleepy volcano, wild horses…' },
-]
 
 const ROUND_SECONDS = 60
 const DEFAULT_STATS: Stats = { played: 0, totalIdeas: 0, best: 0 }
@@ -57,8 +44,26 @@ export default function Brainstorm({ onHome }: { onHome: () => void }) {
   const [feedback, setFeedback] = useState('A fresh page, a fresh topic. See how many ideas you can gather.')
   const [stats, setStats] = useState<Stats>(DEFAULT_STATS)
   const [copied, setCopied] = useState(false)
+  const [showStats, setShowStats] = useState(false)
+  const [introOpen, setIntroOpen] = useState(true)
+  const [roundStarted, setRoundStarted] = useState(false)
 
-  useEffect(() => setStats(readStats()), [])
+  useEffect(() => {
+    setStats(readStats())
+    const raw = localStorage.getItem(`brainstorm-recorded-${dateKey}`)
+    if (!raw) return
+    try {
+      const record = JSON.parse(raw) as { ideas?: unknown }
+      // Older or malformed local records may contain a non-array value.
+      // Normalize them before rendering so ideas.map() can never crash.
+      const savedIdeas = Array.isArray(record.ideas)
+        ? record.ideas.filter((idea): idea is string => typeof idea === 'string')
+        : []
+      setIdeas(savedIdeas)
+      setFinished(true)
+      setFeedback('You have completed today’s brainstorm. Come back tomorrow for a new topic.')
+    } catch { /* Ignore an unreadable daily record. */ }
+  }, [dateKey])
 
   useEffect(() => {
     if (!started || finished) return
@@ -76,29 +81,45 @@ export default function Brainstorm({ onHome }: { onHome: () => void }) {
   }, [started, secondsLeft])
 
   useEffect(() => {
-    if (!finished) return
+    if (!finished || !roundStarted) return
     const recordKey = `brainstorm-recorded-${dateKey}`
     if (localStorage.getItem(recordKey)) return
     const previous = readStats()
     const next = { played: previous.played + 1, totalIdeas: previous.totalIdeas + ideas.length, best: Math.max(previous.best, ideas.length) }
     localStorage.setItem('brainstorm-stats', JSON.stringify(next))
-    localStorage.setItem(recordKey, JSON.stringify({ ideas: ideas.length, topic: topic.topic }))
+    localStorage.setItem(recordKey, JSON.stringify({ ideas, topic: topic.topic, score: ideas.length }))
     setStats(next)
-  }, [finished, dateKey, ideas.length, topic.topic])
+  }, [finished, roundStarted, dateKey, ideas.length, topic.topic])
+
+  function normalizeIdea(value: string) {
+    return value.toLocaleLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(a|an|the) /, '')
+  }
 
   function addIdea(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!started || finished) return
     const idea = input.trim().replace(/\s+/g, ' ')
     if (!idea) return
-    const key = idea.toLocaleLowerCase()
-    if (ideas.some((existing) => existing.toLocaleLowerCase() === key)) {
-      setFeedback('You already have that one. Try approaching the topic from another angle.')
+    if (idea.length > 120) {
+      setFeedback('Keep each idea to 120 characters or fewer.')
       return
     }
+    const key = normalizeIdea(idea)
+    if (ideas.some((existing) => normalizeIdea(existing) === key)) {
+      setFeedback('You already collected that one. Find another idea.')
+      return
+    }
+
+    const accepted = ACCEPTED_IDEAS[topic.topic] ?? []
+    const acceptedSet = new Set(accepted.map(normalizeIdea))
+    if (!acceptedSet.has(key)) {
+      setFeedback('That one is not in today’s accepted-idea list. Try a different phrase or idea.')
+      return
+    }
+
     setIdeas((current) => [...current, idea])
     setInput('')
-    setFeedback('Nice. Keep the ideas coming.')
+    setFeedback('Accepted. Counted!')
   }
 
   function beginRound() {
@@ -107,6 +128,7 @@ export default function Brainstorm({ onHome }: { onHome: () => void }) {
     setSecondsLeft(ROUND_SECONDS)
     setFinished(false)
     setStarted(true)
+    setRoundStarted(true)
     setFeedback('Go wherever the topic takes you.')
   }
 
@@ -127,7 +149,7 @@ export default function Brainstorm({ onHome }: { onHome: () => void }) {
     <div className="brainstorm-shell">
       <header className="brainstorm-header">
         <a className="brainstorm-brand" href="/" onClick={(event) => { event.preventDefault(); onHome() }}><span>✳</span> ARCADIA</a>
-        <div className="brainstorm-header-actions"><button onClick={onHome}>ALL GAMES</button><button onClick={() => setFeedback(`You've played ${stats.played} rounds and collected ${stats.totalIdeas} ideas. Your best round is ${stats.best}.`)}>STATS</button></div>
+        <div className="brainstorm-header-actions"><button onClick={onHome}>ALL GAMES</button><button onClick={() => setIntroOpen(true)}>HOW TO PLAY</button><button onClick={() => setShowStats(true)}>STATS</button></div>
       </header>
 
       <section className="brainstorm-intro">
@@ -147,7 +169,7 @@ export default function Brainstorm({ onHome }: { onHome: () => void }) {
           <span className="brainstorm-section-label">TODAY'S TOPIC</span>
           <h2>{topic.topic}</h2>
           <p>{topic.prompt}</p>
-          <div className="brainstorm-example">{topic.examples}</div>
+          <div className="brainstorm-example"><strong>EXAMPLES THAT COUNT:</strong> {(ACCEPTED_IDEAS[topic.topic] ?? []).slice(0, 3).join(", ")}</div>
         </section>
 
         <section className="brainstorm-workspace">
@@ -161,20 +183,22 @@ export default function Brainstorm({ onHome }: { onHome: () => void }) {
           ) : (
             <>
               <form className="brainstorm-input-row" onSubmit={addIdea}>
-                <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Add an idea…" disabled={!started || finished} autoComplete="off" />
+                <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Add an idea…" disabled={!started || finished} maxLength={120} autoComplete="off" />
                 <button className="brainstorm-primary" type="submit" disabled={!started || finished || !input.trim()}>ADD IDEA</button>
               </form>
               <p className="brainstorm-feedback" aria-live="polite">{feedback}</p>
               <div className="brainstorm-ideas" aria-live="polite">
-                {ideas.length === 0 ? <p className="brainstorm-empty">Your ideas will appear here. No wrong turns.</p> : ideas.map((idea, index) => <div className="brainstorm-idea" key={`${idea}-${index}`}><span>{String(index + 1).padStart(2, '0')}</span>{idea}</div>)}
+                {ideas.length === 0 ? <p className="brainstorm-empty">Your ideas will appear here. Only ideas in today's accepted list count.</p> : ideas.map((idea, index) => <div className="brainstorm-idea" key={`${idea}-${index}`}><span>{String(index + 1).padStart(2, '0')}</span>{idea}</div>)}
               </div>
             </>
           )}
-          {finished && <div className="brainstorm-finish"><strong>Time's up. Look at all those ideas.</strong><span>{ideas.length} ideas in one minute.</span><div><button onClick={copyResult}>{copied ? 'COPIED' : 'COPY IDEAS'}</button><button onClick={onHome}>BACK TO ARCADIA</button></div></div>}
+          {finished && <div className="brainstorm-finish"><strong>Time's up. Look at all those ideas.</strong><span>{ideas.length} ideas in one minute.</span><div><button onClick={copyResult}>{copied ? 'COPIED' : 'COPY IDEAS'}</button><button onClick={onHome}>BACK TO ARCADIA</button></div><GlobalDistribution game="brainstorm" date={dateKey} score={ideas.length} bins={[{ label: '0–4', min: 0, max: 4 }, { label: '5–9', min: 5, max: 9 }, { label: '10–14', min: 10, max: 14 }, { label: '15–19', min: 15, max: 19 }, { label: '20+', min: 20, max: 500 }]} /></div>}
         </section>
       </main>
 
-      <div className="brainstorm-footnote"><span>KEEP THE IDEAS THAT FIT THE TOPIC.</span><span>NO WRONG TURNS, JUST NEW ONES.</span></div>
+      <div className="brainstorm-footnote"><span>ONLY CURATED IDEAS COUNT.</span><span>NO WRONG TURNS, JUST NEW ONES.</span></div>
+      {introOpen && <GameIntroModal game="BRAINSTORM" completed={finished} onStart={() => { setIntroOpen(false); if (!finished && !started) beginRound() }} />}
+      {showStats && <div className="brainstorm-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowStats(false) }}><section className="brainstorm-stats-modal" role="dialog" aria-modal="true" aria-labelledby="brainstorm-stats-title"><button onClick={() => setShowStats(false)}>CLOSE</button><h2 id="brainstorm-stats-title">Your stats</h2><p><strong>{stats.played}</strong> rounds played · <strong>{stats.totalIdeas}</strong> accepted ideas · <strong>{stats.best}</strong> best round.</p><ScoreDistribution scores={getRecordedScores('brainstorm-recorded-')} bins={[{ label: '0–4', min: 0, max: 4 }, { label: '5–9', min: 5, max: 9 }, { label: '10–14', min: 10, max: 14 }, { label: '15+', min: 15, max: 9999 }]} /></section></div>}
       <footer className="brainstorm-footer"><span>ARCADIA / DAILY COLLECTION</span><span>NEW TOPIC AT 00:00 UTC</span></footer>
     </div>
   )

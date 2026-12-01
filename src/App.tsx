@@ -2,6 +2,7 @@ import { useState } from 'react'
 import When from './games/when/When'
 import Unscramble from './games/unscramble/Unscramble'
 import Brainstorm from './games/brainstorm/Brainstorm'
+import PersonalStats from './components/PersonalStats'
 import './arcade.css'
 
 type Game = 'then' | 'unscramble' | 'shift' | 'brainstorm' | null
@@ -17,16 +18,18 @@ function Brand({ onClick }: { onClick?: () => void }) {
 
 function App() {
   const [activeGame, setActiveGame] = useState<Game>(null)
+  const [showStats, setShowStats] = useState(false)
 
   if (activeGame === 'then') return <When onHome={() => setActiveGame(null)} />
   if (activeGame === 'unscramble') return <Unscramble onHome={() => setActiveGame(null)} />
   if (activeGame === 'brainstorm') return <Brainstorm onHome={() => setActiveGame(null)} />
+  if (showStats) return <PersonalStats onHome={() => setShowStats(false)} />
 
   return (
     <div className="arcadia-home" id="home">
       <header className="arcadia-header">
         <Brand />
-        <div className="arcadia-header-right"><span>THE DAILY PLAYGROUND</span><span className="arcadia-open-indicator"><i /> OPEN FOR PLAY</span></div>
+        <div className="arcadia-header-right"><button className="arcadia-stats-link" onClick={() => setShowStats(true)}>PERSONAL STATS</button><span>THE DAILY PLAYGROUND</span><span className="arcadia-open-indicator"><i /> OPEN FOR PLAY</span></div>
       </header>
 
       <main className="arcadia-main">

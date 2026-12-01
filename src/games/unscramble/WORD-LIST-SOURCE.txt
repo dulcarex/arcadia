@@ -1,0 +1,8 @@
+UNSCRAMBLE local word list
+
+The bundled word-list.json is derived from the CMU Pronouncing Dictionary.
+Source: https://github.com/cmusphinx/cmudict
+It contains alphabetic entries of 8–15 letters, normalized to uppercase and deduplicated.
+
+The CMU Pronouncing Dictionary is distributed under its own license terms.
+See the source repository for the applicable license and attribution information.

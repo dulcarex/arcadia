@@ -1,156 +1,39 @@
 import { useEffect, useMemo, useState } from 'react'
 import './when.css'
-
-type Clue = [category: string, text: string]
-type Puzzle = { year: number; clues: Clue[] }
+import { PUZZLES } from './puzzles'
+import ScoreDistribution, { getRecordedScores } from '../../components/ScoreDistribution'
+import GlobalDistribution from '../../components/GlobalDistribution'
+import GameIntroModal from '../../components/GameIntroModal'
 type Guess = { year: number }
 type Stats = { played: number; wins: number; points: number }
-
-const PUZZLES: Puzzle[] = [
-  { year: 1969, clues: [
-    ['SPACE', 'Apollo 11 landed the first humans on the Moon.'],
-    ['MUSIC', 'The Woodstock music festival took place in New York.'],
-    ['TECHNOLOGY', 'The first message was sent over ARPANET, the network that helped lead to the internet.'],
-    ['CULTURE', 'The television program Sesame Street premiered.'],
-    ['AVIATION', 'The prototype Concorde made its first flight.'],
-  ]},
-  { year: 1989, clues: [
-    ['EUROPE', 'The Berlin Wall opened, marking a turning point in the Cold War.'],
-    ['TECHNOLOGY', 'Tim Berners-Lee proposed the World Wide Web at CERN.'],
-    ['ASIA', "Pro-democracy protests took place in Beijing's Tiananmen Square."],
-    ['ENVIRONMENT', 'The Exxon Valdez oil tanker ran aground in Alaska.'],
-    ['GAMES', 'Nintendo released the Game Boy in Japan.'],
-  ]},
-  { year: 1991, clues: [
-    ['POLITICS', 'The Soviet Union dissolved.'],
-    ['TECHNOLOGY', 'The Linux kernel was first released.'],
-    ['MUSIC', 'Nirvana released the album Nevermind.'],
-    ['SPACE', 'The World Wide Web became publicly available beyond CERN.'],
-    ['HISTORY', 'The Gulf War began after Iraq invaded Kuwait the previous year.'],
-  ]},
-  { year: 2001, clues: [
-    ['TECHNOLOGY', 'Wikipedia launched as a free online encyclopedia.'],
-    ['WORLD EVENTS', 'The September 11 attacks took place in the United States.'],
-    ['TECHNOLOGY', 'Apple introduced the first iPod.'],
-    ['ENTERTAINMENT', 'The first Harry Potter film premiered.'],
-    ['SPACE', 'Dennis Tito became the first space tourist.'],
-  ]},
-  { year: 2008, clues: [
-    ['SCIENCE', 'The Large Hadron Collider circulated its first beam of protons.'],
-    ['TECHNOLOGY', 'The first Android smartphone, the HTC Dream, went on sale.'],
-    ['FINANCE', 'The global financial crisis intensified after the collapse of Lehman Brothers.'],
-    ['SPORT', 'The Summer Olympics were held in Beijing.'],
-    ['CRYPTOCURRENCY', 'A person or group using the name Satoshi Nakamoto published the Bitcoin white paper.'],
-  ]},
-  { year: 2012, clues: [
-    ['SPACE', "NASA's Curiosity rover landed on Mars."],
-    ['SCIENCE', 'Scientists at CERN announced the discovery of a particle consistent with the Higgs boson.'],
-    ['SPORT', 'The Summer Olympics were held in London.'],
-    ['MUSIC', "PSY's Gangnam Style became a global viral hit."],
-    ['WORLD EVENTS', 'Hurricane Sandy caused widespread damage in the Caribbean and the United States.'],
-  ]},
-  { year: 2016, clues: [
-    ['SCIENCE', 'Scientists announced the first direct detection of gravitational waves.'],
-    ['EUROPE', 'The United Kingdom voted to leave the European Union.'],
-    ['GAMES', 'Pokémon GO was released.'],
-    ['SPORT', 'The Summer Olympics were held in Rio de Janeiro.'],
-    ['ENVIRONMENT', 'The Paris Agreement entered into force.'],
-  ]},
-  { year: 2020, clues: [
-    ['HEALTH', 'The World Health Organization characterized COVID-19 as a pandemic.'],
-    ['GAMES', 'Animal Crossing: New Horizons was released.'],
-    ['SPACE', 'SpaceX and NASA launched astronauts to the International Space Station from U.S. soil for the first time since 2011.'],
-    ['WORLD EVENTS', "A massive explosion devastated Beirut's port area."],
-    ['SCIENCE', 'The first COVID-19 vaccines received emergency authorization or approval in several countries.'],
-  ]},
-  { year: 1963, clues: [
-    ['UNITED STATES', 'President John F. Kennedy was assassinated in Dallas.'],
-    ['CIVIL RIGHTS', "Martin Luther King Jr. delivered his 'I Have a Dream' speech."],
-    ['SPACE', 'Valentina Tereshkova became the first woman in space.'],
-    ['TECHNOLOGY', 'The first push-button telephone with touch-tone dialing was introduced by Bell System.'],
-    ['CULTURE', 'The Beatles released their debut studio album, Please Please Me, in the UK.'],
-  ]},
-  { year: 1977, clues: [
-    ['FILM', 'The original Star Wars film premiered.'],
-    ['TECHNOLOGY', 'Apple introduced the Apple II personal computer.'],
-    ['SPACE', 'Voyager 1 launched on its journey to the outer planets.'],
-    ['MUSIC', 'Elvis Presley died in Memphis.'],
-    ['SPACE', 'The space shuttle Enterprise made its first free flight during an atmospheric test program.'],
-  ]},
-  { year: 1997, clues: [
-    ['LITERATURE', 'The first Harry Potter book was published in the United Kingdom.'],
-    ['SPACE', "NASA's Mars Pathfinder spacecraft landed on Mars."],
-    ['POLITICS', 'Hong Kong was handed over from British to Chinese sovereignty.'],
-    ['FILM', "James Cameron's Titanic was released."],
-    ['SCIENCE', 'Scientists announced the birth of Dolly the sheep, the first mammal cloned from an adult somatic cell.'],
-  ]},
-  { year: 2004, clues: [
-    ['TECHNOLOGY', 'Facebook launched at Harvard University.'],
-    ['SPACE', 'The Spirit and Opportunity rovers landed on Mars.'],
-    ['WORLD EVENTS', 'A powerful Indian Ocean earthquake triggered a devastating tsunami.'],
-    ['SPORT', 'The Summer Olympics were held in Awhens.'],
-    ['TECHNOLOGY', 'Google went public in an initial public offering.'],
-  ]},
-  { year: 2010, clues: [
-    ['TECHNOLOGY', 'Instagram launched.'],
-    ['TECHNOLOGY', 'Apple released the first iPad.'],
-    ['WORLD EVENTS', 'Thirty-three Chilean miners were rescued after being trapped underground for 69 days.'],
-    ['SPORT', 'The FIFA World Cup was held in South Africa.'],
-    ['ENVIRONMENT', 'The Deepwater Horizon oil rig exploded in the Gulf of Mexico.'],
-  ]},
-  { year: 2014, clues: [
-    ['SPACE', 'The Philae lander made the first landing on a comet.'],
-    ['INTERNET', 'The Ice Bucket Challenge spread widely across social media.'],
-    ['WORLD EVENTS', 'Malaysia Airlines Flight MH370 disappeared during a flight from Kuala Lumpur to Beijing.'],
-    ['SPORT', 'The FIFA World Cup was held in Brazil.'],
-    ['ENTERTAINMENT', 'The first Guardians of the Galaxy film was released.'],
-  ]},
-  { year: 2019, clues: [
-    ['SCIENCE', 'The first image of a black hole was released.'],
-    ['EUROPE', 'A fire severely damaged Notre-Dame Cathedral in Paris.'],
-    ['FILM', 'Avengers: Endgame was released.'],
-    ['SPACE', "The first image of a black hole's shadow was captured by the Event Horizon Telescope collaboration."],
-    ['TECHNOLOGY', 'The first commercial 5G networks launched in several countries.'],
-  ]},
-  { year: 2022, clues: [
-    ['SPACE', 'NASA released the first full-color images from the James Webb Space Telescope.'],
-    ['TECHNOLOGY', 'ChatGPT was publicly released as a research preview.'],
-    ['EUROPE', 'Russia launched a full-scale invasion of Ukraine.'],
-    ['WORLD EVENTS', 'Queen Elizabeth II died after 70 years on the throne.'],
-    ['SPORT', 'The FIFA World Cup was held in Qatar.'],
-  ]},
-]
 
 const MAX_GUESSES = 5
 const SCORE_BY_CLUES = [100, 80, 60, 40, 20]
 const DEFAULT_STATS: Stats = { played: 0, wins: 0, points: 0 }
 
-function hashString(value: string) {
-  let hash = 2166136261
-  for (let i = 0; i < value.length; i += 1) {
-    hash ^= value.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
-  return hash >>> 0
-}
-
 function getUtcDateKey() {
   return new Date().toISOString().slice(0, 10)
 }
 
+function getDaysSinceLaunch(dateKey: string) {
+  const launch = Date.UTC(2026, 10, 30)
+  const today = Date.parse(`${dateKey}T00:00:00Z`)
+  return Math.max(0, Math.floor((today - launch) / 86_400_000))
+}
+
 function readStats(): Stats {
   try {
-    const raw = localStorage.getItem('range-stats')
+    const raw = localStorage.getItem('when-stats')
     return raw ? { ...DEFAULT_STATS, ...JSON.parse(raw) as Partial<Stats> } : DEFAULT_STATS
   } catch {
     return DEFAULT_STATS
   }
 }
 
-export default function Range({ onHome }: { onHome: () => void }) {
+export default function When({ onHome }: { onHome: () => void }) {
   const dateKey = useMemo(getUtcDateKey, [])
   const puzzleIndex = useMemo(
-    () => hashString(`arcade-range-v1-${dateKey}`) % PUZZLES.length,
+    () => getDaysSinceLaunch(dateKey) % PUZZLES.length,
     [dateKey],
   )
   const puzzle = PUZZLES[puzzleIndex]
@@ -165,15 +48,28 @@ export default function Range({ onHome }: { onHome: () => void }) {
   const [modal, setModal] = useState<'how' | 'stats' | null>(null)
   const [stats, setStats] = useState<Stats>(DEFAULT_STATS)
   const [copied, setCopied] = useState(false)
+  const [started, setStarted] = useState(false)
+  const [introOpen, setIntroOpen] = useState(true)
 
   useEffect(() => {
     setStats(readStats())
-  }, [])
+    const raw = localStorage.getItem(`when-recorded-${dateKey}`)
+    if (!raw) return
+    try {
+      const record = JSON.parse(raw) as { won: boolean; guesses?: number[]; revealed: number; scoreClues: number }
+      setGuesses((record.guesses ?? []).map((year) => ({ year })))
+      setRevealed(record.revealed)
+      setScoreClues(record.scoreClues)
+      setWon(record.won)
+      setFinished(true)
+      setFeedback('You have completed today’s puzzle. Come back tomorrow for a new one.')
+    } catch { /* Ignore an unreadable daily record. */ }
+  }, [dateKey])
 
   useEffect(() => {
     if (!finished) return
 
-    const recordedKey = `range-recorded-${dateKey}`
+    const recordedKey = `when-recorded-${dateKey}`
     if (localStorage.getItem(recordedKey)) return
 
     const previous = readStats()
@@ -182,10 +78,11 @@ export default function Range({ onHome }: { onHome: () => void }) {
       wins: previous.wins + (won ? 1 : 0),
       points: previous.points + (won ? SCORE_BY_CLUES[scoreClues - 1] : 0),
     }
-    localStorage.setItem('range-stats', JSON.stringify(next))
+    localStorage.setItem('when-stats', JSON.stringify(next))
     localStorage.setItem(recordedKey, JSON.stringify({
       won,
-      guesses: guesses.length,
+      guesses: guesses.map(({ year }) => year),
+      score: won ? scoreClues : 0,
       revealed,
       scoreClues,
       year: puzzle.year,
@@ -201,7 +98,7 @@ export default function Range({ onHome }: { onHome: () => void }) {
   }).format(new Date(`${dateKey}T12:00:00Z`))
 
   function submitGuess() {
-    if (finished) return
+    if (finished || !started) return
     const year = Number(input.trim())
 
     if (!input.trim() || !Number.isInteger(year) || year < 1000 || year > 2099) {
@@ -255,7 +152,7 @@ export default function Range({ onHome }: { onHome: () => void }) {
       <header className="range-header">
         <a className="range-brand" href="/" aria-label="Arcadia home" onClick={(event) => { event.preventDefault(); onHome() }}><span className="brand-word">ARCADIA</span></a>
         <div className="range-top-actions">
-          <button className="range-outline-button" onClick={() => setModal('how')}>HOW TO PLAY</button>
+          <button className="range-outline-button" onClick={() => setIntroOpen(true)}>HOW TO PLAY</button>
           <button className="range-outline-button" onClick={() => setModal('stats')}>STATS</button>
         </div>
       </header>
@@ -317,9 +214,9 @@ export default function Range({ onHome }: { onHome: () => void }) {
               autoComplete="off"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              disabled={finished}
+              disabled={finished || !started}
             />
-            <button className="range-primary" type="submit" disabled={finished}>GUESS</button>
+            <button className="range-primary" type="submit" disabled={finished || !started}>GUESS</button>
           </form>
 
           <div className="range-secondary-row">
@@ -351,6 +248,7 @@ export default function Range({ onHome }: { onHome: () => void }) {
                 <button onClick={copyResult}>{copied ? 'COPIED!' : 'COPY RESULT'}</button>
                 <button onClick={() => setRevealed(5)}>VIEW ALL CLUES</button>
               </div>
+              <GlobalDistribution game="when" date={dateKey} score={won ? scoreClues : 0} bins={[{ label: '0 · Missed', min: 0, max: 0 }, { label: '1 clue', min: 1, max: 1 }, { label: '2 clues', min: 2, max: 2 }, { label: '3 clues', min: 3, max: 3 }, { label: '4 clues', min: 4, max: 4 }, { label: '5 clues', min: 5, max: 5 }]} />
             </section>
           )}
         </div>
@@ -361,6 +259,7 @@ export default function Range({ onHome }: { onHome: () => void }) {
         <span>NEW PUZZLE AT 00:00 UTC</span>
       </footer>
 
+      {introOpen && <GameIntroModal game="WHEN" completed={finished} onStart={() => { if (!finished) setStarted(true); setIntroOpen(false) }} />}
       {modal && (
         <div className="range-modal-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setModal(null)
@@ -381,7 +280,10 @@ export default function Range({ onHome }: { onHome: () => void }) {
                 <p>There are no trick questions: every clue refers to an event from the answer year.</p>
               </>
             ) : (
-              <p><strong>{stats.played}</strong> puzzles played · <strong>{stats.wins}</strong> solved · <strong>{stats.points}</strong> total points. Stats are stored on this device.</p>
+              <>
+                <p><strong>{stats.played}</strong> puzzles played · <strong>{stats.wins}</strong> solved · <strong>{stats.points}</strong> total points. Stats are stored on this device.</p>
+                <ScoreDistribution scores={getRecordedScores('when-recorded-')} bins={[{ label: '0 · Missed', min: 0, max: 0 }, { label: '1 clue', min: 1, max: 1 }, { label: '2 clues', min: 2, max: 2 }, { label: '3 clues', min: 3, max: 3 }, { label: '4 clues', min: 4, max: 4 }, { label: '5 clues', min: 5, max: 5 }]} />
+              </>
             )}
           </section>
         </div>

@@ -5,3 +5,9 @@
 .range-brand:before,.shift-brand:before,.ladder-brand:before{color:#fff9dc!important;background:linear-gradient(145deg,#fff2a8,#f2cf58 58%,#e5ae32)!important;box-shadow:inset 0 2px 4px #fff9,0 3px 10px #c9a43a44!important;text-shadow:0 1px 2px #b58b27}
 
 .shift-intro h1{font-size:clamp(44px,7vw,76px);letter-spacing:-2.5px}
+
+.shift-timer-row{display:flex;align-items:center;justify-content:space-between;margin:22px 0 8px;color:#527a7a;font-size:11px;font-weight:800;letter-spacing:1.1px}
+.shift-timer-row strong{font-size:22px;color:#176d70;font-variant-numeric:tabular-nums;letter-spacing:0}
+.shift-timer-row strong.urgent{color:#c65d4b}
+.shift-timer-track{height:6px;overflow:hidden;border-radius:99px;background:#d9eeee;margin-bottom:18px}
+.shift-timer-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#70cfc1,#e8c45b);transition:width .9s linear}
